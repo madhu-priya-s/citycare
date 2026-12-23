@@ -30,14 +30,14 @@ def render() -> None:
     metrics = load_metrics_cached()
 
     # Filters
-    st.markdown("### Interactive Filters")
-    f_col1, f_col2 = st.columns([2, 1])
+    st.markdown("### Dynamic Interactive Filters (Zone, Infrastructure Type & Date)")
+    f_col1, f_col2, f_col3, f_col4 = st.columns([1.4, 1.1, 1.1, 1.2])
 
     min_date = df["Date"].min().date()
     max_date = df["Date"].max().date()
     with f_col1:
         date_range = st.date_input(
-            "Filter by Date Range",
+            "Date Range",
             value=(min_date, max_date),
             min_value=min_date,
             max_value=max_date,
@@ -45,9 +45,24 @@ def render() -> None:
     boroughs = sorted([b for b in df["Borough"].dropna().unique() if b != "UNKNOWN"])
     with f_col2:
         selected_boroughs = st.multiselect(
-            "Filter by Borough",
+            "Zone (Borough)",
             options=boroughs,
             default=boroughs,
+        )
+    categories = sorted(df["Complaint Category"].dropna().unique().tolist())
+    with f_col3:
+        selected_categories = st.multiselect(
+            "Type (Roads, Streetlights, etc.)",
+            options=categories,
+            default=categories,
+        )
+    top_locations = df["Location Type"].value_counts().head(20).index.tolist()
+    with f_col4:
+        selected_locations = st.multiselect(
+            "Location / Asset Zone (Optional)",
+            options=sorted(top_locations),
+            default=[],
+            placeholder="All Location Types",
         )
 
     if isinstance(date_range, tuple) and len(date_range) == 2:
@@ -55,11 +70,19 @@ def render() -> None:
     else:
         start_d, end_d = pd.to_datetime(min_date), pd.to_datetime(max_date)
 
-    filtered = df[
+    active_boroughs = selected_boroughs if selected_boroughs else boroughs
+    active_categories = selected_categories if selected_categories else categories
+
+    mask = (
         (df["Date"] >= start_d)
         & (df["Date"] <= end_d)
-        & (df["Borough"].isin(selected_boroughs if selected_boroughs else boroughs))
-    ].copy()
+        & (df["Borough"].isin(active_boroughs))
+        & (df["Complaint Category"].isin(active_categories))
+    )
+    if selected_locations:
+        mask = mask & (df["Location Type"].isin(selected_locations))
+
+    filtered = df[mask].copy()
 
     if filtered.empty:
         st.info("No records match the selected date range and borough filters.")
