@@ -44,25 +44,24 @@ def render() -> None:
         )
     boroughs = sorted([b for b in df["Borough"].dropna().unique() if b != "UNKNOWN"])
     with f_col2:
-        selected_boroughs = st.multiselect(
+        selected_borough = st.selectbox(
             "Zone (Borough)",
-            options=boroughs,
-            default=boroughs,
+            options=["All Zones"] + boroughs,
+            index=0,
         )
     categories = sorted(df["Complaint Category"].dropna().unique().tolist())
     with f_col3:
-        selected_categories = st.multiselect(
+        selected_category = st.selectbox(
             "Type (Roads, Streetlights, etc.)",
-            options=categories,
-            default=categories,
+            options=["All Types"] + categories,
+            index=0,
         )
     top_locations = df["Location Type"].value_counts().head(20).index.tolist()
     with f_col4:
-        selected_locations = st.multiselect(
-            "Location / Asset Zone (Optional)",
-            options=sorted(top_locations),
-            default=[],
-            placeholder="All Location Types",
+        selected_location = st.selectbox(
+            "Location / Asset Zone",
+            options=["All Location Types"] + sorted(top_locations),
+            index=0,
         )
 
     if isinstance(date_range, tuple) and len(date_range) == 2:
@@ -70,8 +69,8 @@ def render() -> None:
     else:
         start_d, end_d = pd.to_datetime(min_date), pd.to_datetime(max_date)
 
-    active_boroughs = selected_boroughs if selected_boroughs else boroughs
-    active_categories = selected_categories if selected_categories else categories
+    active_boroughs = boroughs if selected_borough == "All Zones" else [selected_borough]
+    active_categories = categories if selected_category == "All Types" else [selected_category]
 
     mask = (
         (df["Date"] >= start_d)
@@ -79,8 +78,8 @@ def render() -> None:
         & (df["Borough"].isin(active_boroughs))
         & (df["Complaint Category"].isin(active_categories))
     )
-    if selected_locations:
-        mask = mask & (df["Location Type"].isin(selected_locations))
+    if selected_location != "All Location Types":
+        mask = mask & (df["Location Type"] == selected_location)
 
     filtered = df[mask].copy()
 
@@ -96,7 +95,7 @@ def render() -> None:
     avg_duration_str = f"{avg_duration:.1f} hrs" if pd.notna(avg_duration) else "N/A"
 
     # Live Member 1 predicted demand for latest observed day across selected boroughs
-    latest_daily = daily_df[daily_df["Borough"].isin(selected_boroughs if selected_boroughs else boroughs)]
+    latest_daily = daily_df[daily_df["Borough"].isin(active_boroughs)]
     if not latest_daily.empty:
         latest_date = latest_daily["Date"].max()
         latest_rows = latest_daily[latest_daily["Date"] == latest_date]

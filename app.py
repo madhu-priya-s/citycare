@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pages import (
     about_project,
+    admin_staff_portal,
     classification,
     clustering,
     geographic_analysis,
@@ -31,6 +32,8 @@ st.set_page_config(
 inject_custom_css()
 
 PAGES = {
+    "Admin Portal (Planning & Updates)": admin_staff_portal.render_admin_view,
+    "Staff Portal (Field Queue & Triage)": admin_staff_portal.render_staff_view,
     "Overview Dashboard": overview.render,
     "Maintenance Demand Prediction": prediction.render,
     "Complaint Classification": classification.render,
@@ -46,7 +49,29 @@ with st.sidebar:
     st.caption("Predict. Classify. Cluster. Build Better Cities.")
     st.markdown("---")
 
-    selected_page = st.radio("Navigation", options=list(PAGES.keys()), label_visibility="collapsed")
+    portal_mode = st.radio(
+        "Dashboard Mode",
+        options=["Admin & Staff (2-Page View)", "Full Analytics (All Pages)"],
+        index=0,
+    )
+    if portal_mode == "Admin & Staff (2-Page View)":
+        nav_options = [
+            "Admin Portal (Planning & Updates)",
+            "Staff Portal (Field Queue & Triage)",
+        ]
+    else:
+        nav_options = [
+            "Overview Dashboard",
+            "Maintenance Demand Prediction",
+            "Complaint Classification",
+            "Maintenance Clustering",
+            "Geographic Analysis",
+            "Model Performance",
+            "Team Contributions",
+            "About Project",
+        ]
+
+    selected_page = st.radio("Navigation", options=nav_options)
 
     st.markdown("---")
     st.markdown("### Dataset Upload (NYC 311 CSV)")
