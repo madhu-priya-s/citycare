@@ -1,0 +1,17 @@
+{
+  "present_categories": [
+    "Roads",
+    "Drainage",
+    "Streetlights",
+    "Waste",
+    "Other"
+  ],
+  "unavailable_categories": [],
+  "class_distribution": {
+    "Other": 6237,
+    "Roads": 5085,
+    "Drainage": 2982,
+    "Waste": 1479,
+    "Streetlights": 649
+  }
+}
